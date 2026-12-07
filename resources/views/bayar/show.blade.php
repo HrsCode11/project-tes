@@ -103,8 +103,8 @@
 </div>
 
 {{-- MODAL ALERT --}}
-<div id="bayar-alert-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center">
+<div id="bayar-alert-modal" class="modal-overlay fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+    <div class="modal-card bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center">
         <div id="bayar-alert-icon" class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center"></div>
         <h3 id="bayar-alert-title" class="text-lg font-bold text-gray-800 mb-2"></h3>
         <p id="bayar-alert-message" class="text-sm text-gray-600 mb-6 leading-relaxed"></p>
@@ -129,12 +129,12 @@
         msg.textContent = pesan;
 
         if (tipe === 'error') {
-            icon.className = 'w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center bg-red-100 text-red-600';
+            icon.className = 'modal-icon-shake w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center bg-red-100 text-red-600';
             icon.innerHTML = `<svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>`;
             title.textContent = 'Perhatian';
             btn.className = 'w-full font-semibold py-2.5 px-4 rounded-xl text-white text-sm transition bg-red-500 hover:bg-red-600';
         } else {
-            icon.className = 'w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center bg-green-100 text-green-600';
+            icon.className = 'modal-icon-pop w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center bg-green-100 text-green-600';
             icon.innerHTML = `<svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>`;
             title.textContent = 'Berhasil';
             btn.className = 'w-full font-semibold py-2.5 px-4 rounded-xl text-white text-sm transition bg-green-500 hover:bg-green-600';
@@ -142,12 +142,21 @@
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                modal.classList.add('is-open');
+            });
+        });
     }
 
     function tutupModalPesan() {
         const modal = document.getElementById('bayar-alert-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        if (modal.classList.contains('hidden')) return;
+        modal.classList.remove('is-open');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }, 200);
     }
 
     function bayar() {
@@ -167,9 +176,18 @@
         .then(async res => {
             const data = await res.json().catch(() => ({}));
 
-            // Semua respons selain sukses dianggap gagal, lengkap dengan kode HTTP-nya
             if (!res.ok || !data.snap_token) {
-                throw new Error('HTTP ' + res.status + ': ' + (data.error || data.message || 'respons tidak dikenali'));
+                let pesanError = data.error;
+
+                if (!pesanError) {
+                    pesanError = (res.status === 403 || res.status === 419)
+                        ? 'Sesi halaman telah berakhir. Silakan muat ulang halaman ini lalu coba lagi.'
+                        : 'Gagal memproses pembayaran. Silakan coba lagi.';
+                }
+
+                const error = new Error(pesanError);
+                error.isUserFriendly = true;
+                throw error;
             }
             return data;
         })
@@ -183,8 +201,10 @@
         })
         .catch(err => {
             console.error(err);
-            // Detail teknis ini sementara, untuk pengujian. Kembalikan ke pesan umum setelah selesai.
-            tampilkanPesan('error', err.message);
+            const pesan = err.isUserFriendly
+                ? err.message
+                : 'Gagal terhubung ke server. Periksa koneksi internet kamu lalu coba lagi.';
+            tampilkanPesan('error', pesan);
             btn.disabled = false;
         });
     }

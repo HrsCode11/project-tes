@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Iuran;
 use App\Models\Pembayaran;
 use App\Models\Pemasukan;
 use App\Models\Pengeluaran;
@@ -139,32 +138,6 @@ class DashboardController extends Controller
         $menunggu   = Tagihan::where('status', 'menunggu')->count();
         $belumBayar = $this->tunggakanAktif()->count();
 
-        // ── Data grafik per bulan ──
-        $tahunGrafik = (int) request('tahun', now()->year);
-        $tahunOptions = range(now()->year, 2024);
-
-        $dataGrafik = [];
-        for ($bln = 1; $bln <= 12; $bln++) {
-            $pemasukanIuran = Pembayaran::where('status', 'lunas')
-                ->whereMonth('tgl_bayar', $bln)
-                ->whereYear('tgl_bayar', $tahunGrafik)
-                ->sum('nominal');
-
-            $pemasukanNonIuran = Pemasukan::whereMonth('tgl_masuk', $bln)
-                ->whereYear('tgl_masuk', $tahunGrafik)
-                ->sum('jumlah');
-
-            $pengeluaran = Pengeluaran::whereMonth('tgl_keluar', $bln)
-                ->whereYear('tgl_keluar', $tahunGrafik)
-                ->sum('jumlah');
-
-            $dataGrafik[] = [
-                'bulan'       => \Carbon\Carbon::create()->month($bln)->translatedFormat('M'),
-                'pemasukan'   => (int) ($pemasukanIuran + $pemasukanNonIuran),
-                'pengeluaran' => (int) $pengeluaran,
-            ];
-        }
-
         return compact(
             'saldoKas',
             'totalPemasukanBulanIni',
@@ -176,10 +149,7 @@ class DashboardController extends Controller
             'lunasDigital',
             'lunasTunai',
             'menunggu',
-            'belumBayar',
-            'dataGrafik',
-            'tahunGrafik',
-            'tahunOptions'
+            'belumBayar'
         );
     }
 }

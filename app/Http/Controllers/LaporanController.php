@@ -118,7 +118,7 @@ class LaporanController extends Controller
 
                 $dataBulanan[] = [
                     'bulan'              => $bln,
-                    'nama_bulan'         => \Carbon\Carbon::create()->month($bln)->translatedFormat('F'),
+                    'nama_bulan'         => \Carbon\Carbon::create()->month($bln)->locale('id')->translatedFormat('F'),
                     'pemasukan_iuran'    => $pemasukanIuran,
                     'pemasukan_nonIuran' => $pemasukanNonIuran,
                     'total_pemasukan'    => $pemasukanIuran + $pemasukanNonIuran,
@@ -156,7 +156,7 @@ class LaporanController extends Controller
     private function getNamaFile(string $jenis, ?int $tahun, ?int $bulan, ?int $iuranId): string
     {
         if ($jenis === 'bulanan') {
-            $namaBulan = \Carbon\Carbon::create()->month($bulan)->translatedFormat('F');
+            $namaBulan = \Carbon\Carbon::create()->month($bulan)->locale('id')->translatedFormat('F');
             return "Laporan-Bulanan-{$namaBulan}-{$tahun}";
         }
 
